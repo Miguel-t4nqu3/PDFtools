@@ -27,16 +27,23 @@ class OCRword:
                 pix.save(str(nombre_imagen))
                 self.imagenes.append(nombre_imagen)
 
+            print(f"Total de páginas convertidas: {len(self.imagenes)}")
+
             return self.imagenes     
 
     def ejecutar_ocr(self):
 
-        for imagen in self.imagenes:
+        for numero_pagina, imagen in enumerate(self.imagenes, start=1):
+
+            print(f"\nProcesando página: {numero_pagina}")
+            print(f"Imagen: {imagen}")
 
             resultado = self.ocr.ocr(
                 str(imagen),
                 cls=True
             )
+
+            total_pagina = 0
 
             for linea in resultado[0]:
 
@@ -50,6 +57,7 @@ class OCRword:
                 alto = caja[2][1] - caja[0][1]
 
                 self.lineas_detectadas.append({
+                    "pagina": numero_pagina,
                     "texto": texto,
                     "x": x,
                     "y": y,
@@ -57,17 +65,23 @@ class OCRword:
                     "alto": alto
                 })
 
-            print(f"Total lineas detectadas: {len(self.lineas_detectadas)}")
+                total_pagina += 1
 
-            for linea in self.lineas_detectadas[:10]:
+            print(f"Líneas detectadas en página {numero_pagina}: {total_pagina}")
+
+            for linea in self.lineas_detectadas[-total_pagina:]:
                 print(linea)
+
+        print(f"\nTotal general: {len(self.lineas_detectadas)}")
         
 
     def analizar_bloques(self):
 
+        self.bloques = []
+
         lineas_ordenadas = sorted(
             self.lineas_detectadas,
-            key=lambda x: x["y"]
+            key=lambda x:(x["pagina"], x["y"]) 
         )
 
         filas = []
@@ -75,25 +89,39 @@ class OCRword:
         fila_actual = []
 
         y_referencia = None
+        pagina_referencia = None
 
         for linea in lineas_ordenadas:
 
             y = linea["y"]
+            pagina = linea["pagina"]
 
             if y_referencia is None:
 
                 fila_actual.append(linea)
                 y_referencia = y
+                pagina_referencia = pagina
+
+            elif pagina != pagina_referencia:
+
+                filas.append(fila_actual)
+
+                fila_actual = [linea]
+                y_referencia = y
+                pagina_referencia = pagina
+
             else:
 
                 distancia = abs(y - y_referencia)
 
                 if distancia < 15:
-                    
+
                     fila_actual.append(linea)
+
                 else:
 
                     filas.append(fila_actual)
+
                     fila_actual = [linea]
                     y_referencia = y
 
@@ -101,7 +129,7 @@ class OCRword:
             filas.append(fila_actual)
 
 
-            for fila in filas:
+        for fila in filas:
 
                 fila.sort(key=lambda x: x["x"])
 
@@ -140,20 +168,23 @@ class OCRword:
                 else:
                     tipo = "parrafo"
 
-                bloque = {"texto": texto_fila,
-                                     "columnas": len(fila),
-                                     "celdas": [
-                                         {"texto": item["texto"],
-                                          "x": item["x"],
-                                          "y": item["y"],
-                                          "ancho": item["ancho"],
-                                          "alto": item["alto"] }
-                                         
-                                        for item in fila],
-                                     "alto": alto_max,
-                                     "tipo": tipo}
-                if "ouensn" in texto_fila:
-                    continue
+                bloque = {
+                            "pagina": fila[0]["pagina"],
+                            "texto": texto_fila,
+                            "columnas": len(fila),
+                            "celdas": [
+                                {
+                                    "texto": item["texto"],
+                                    "x": item["x"],
+                                    "y": item["y"],
+                                    "ancho": item["ancho"],
+                                    "alto": item["alto"]
+                                }
+                                for item in fila
+                            ],
+                            "alto": alto_max,
+                            "tipo": tipo
+                        }
                     
 
                 self.bloques.append(bloque)
@@ -161,14 +192,46 @@ class OCRword:
                 print(
                     bloque["tipo"],
                     bloque["texto"])
+                
+        print("\n===== COORDENADAS DE LOS BLOQUES =====")
+
+        for bloque in self.bloques:
+
+            print(f"\nTipo: {bloque['tipo']}")
+            print(f"Página: {bloque['pagina']}")
+
+            for celda in bloque["celdas"]:
+
+                print(
+                    f"Texto: {celda['texto']} | "
+                    f"X: {celda['x']} | "
+                    f"Y: {celda['y']} | "
+                    f"Ancho: {celda['ancho']} | "
+                    f"Alto: {celda['alto']}"
+                )
 
                 
 
+        print("\nBLOQUES DETECTADOS\n")
 
-            print("\nBLOQUES DETECTADOS\n")
-
-            for bloque in self.bloques:
+        for bloque in self.bloques:
                 print(bloque)
+
+        print("\nPÁGINAS DETECTADAS EN LOS BLOQUES:")
+
+        for pagina in sorted(set(bloque["pagina"] for bloque in self.bloques)):
+            print(f"Página: {pagina}")
+
+        print("\n===== BLOQUES POR PÁGINA =====")
+
+        for bloque in self.bloques:
+            print(
+                f"Página: {bloque['pagina']} | "
+                f"Tipo: {bloque['tipo']} | "
+                f"Texto: {bloque['texto'][:70]}"
+            )
+
+     
 
     def crear_word(self):
 
@@ -176,8 +239,17 @@ class OCRword:
 
         tabla_actual = None
         columnas_actual = 0
+        pagina_actual = None
 
         for bloque in self.bloques:
+
+            if pagina_actual is None:
+                pagina_actual = bloque["pagina"]
+
+            elif bloque["pagina"] != pagina_actual:
+                documento.add_page_break()
+                pagina_actual = bloque["pagina"]
+
             if bloque["tipo"] == "titulo":
                 tabla_actual = None
 

@@ -21,7 +21,6 @@ from UI.convertir_jpg_a_pdf_ventana import funcion_convertirJPG
 from UI.convertir_word_a_pdf_ventana import convertirword_ventana
 from UI.convertir_pdf_a_word_ventana import convertirword_pdf_ventana
 from UI.convertir_pdf_a_jpg_ventana import ventana_convertirPDF_a_JPG
-from UI.extraer_txt_pdf_digital_ventana import extraer_txt_digital_ventana
 from UI.comprimir_pdf_ventana import ventana_compresion_pdf
 from UI.estilos import (ESTILO_VENTANA,ESTILO_BOTON,ESTILO_TITULO)
 from UI.tarjeta_menuprincipal import tarjeta_categoria
