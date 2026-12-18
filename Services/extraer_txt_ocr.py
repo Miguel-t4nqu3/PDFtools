@@ -192,6 +192,21 @@ class OCRword:
                 print(
                     bloque["tipo"],
                     bloque["texto"])
+
+        print("\n===== POSICIONES X POR BLOQUE =====")
+
+        for bloque in self.bloques:
+
+            posiciones = [
+                celda["x"]
+                for celda in bloque["celdas"]
+            ]
+
+            print(
+                f"Página: {bloque['pagina']} | "
+                f"Tipo: {bloque['tipo']} | "
+                f"X: {posiciones}"
+    )
                 
         print("\n===== COORDENADAS DE LOS BLOQUES =====")
 
@@ -231,7 +246,69 @@ class OCRword:
                 f"Texto: {bloque['texto'][:70]}"
             )
 
-     
+    def detectar_columnas(self):
+        
+        tolerancia = 15 
+
+        columnas_por_pagina = {}
+
+        for bloque in self.bloques:
+            pagina = bloque["pagina"]
+
+            if pagina not in columnas_por_pagina:
+                columnas_por_pagina[pagina] = []
+
+            for celda in bloque["celdas"]:
+                x = celda["x"]
+
+                encontrada = False
+
+                for columna in columnas_por_pagina[pagina]:
+                
+                    if abs(x - columna) <= tolerancia:
+                        encontrada = True
+                        break
+
+                if not encontrada:
+                    columnas_por_pagina[pagina].append(x)
+
+        print("\n===== COLUMNAS DETECTADAS POR PÁGINA =====")
+        print(columnas_por_pagina)
+
+
+        return columnas_por_pagina
+
+    def visualizar_columnas(self, columnas_por_pagina):
+
+        with pymupdf.open(self.pdf) as pdf:
+
+            for numero_pagina, pagina in enumerate(pdf, start=1):
+                columnas = columnas_por_pagina[numero_pagina]
+                ruta_imagen = self.imagenes[numero_pagina - 1]
+                imagen = pymupdf.Pixmap(ruta_imagen)
+
+                ancho_pdf = pagina.rect.width
+                ancho_imagen = imagen.width
+
+                escala = ancho_imagen / ancho_pdf 
+                # escala: calcula la relación entre las dimensiones de la imagen y el PDF.
+                
+
+                for x in columnas:
+                    x_pdf = x / escala
+
+                    punto_inicial = pymupdf.Point(x_pdf, 0)
+                    punto_final = pymupdf.Point(x_pdf, pagina.rect.height)
+
+                    pagina.draw_line(punto_inicial,
+                            punto_final,
+                            color=(1, 0, 0),
+                            width=0.7
+                        )
+
+            nombre_pdf = self.path / "pdf_anotado.pdf"
+            pdf.save(str(nombre_pdf))
+                    
 
     def crear_word(self):
 
@@ -328,8 +405,10 @@ class OCRword:
         self.pdf_a_imagenes()
         self.ejecutar_ocr()
         self.analizar_bloques()
+        columnas = self.detectar_columnas()
+        self.visualizar_columnas(columnas)
         self.crear_word()
-        self.limpiar_temporales()
+        # self.limpiar_temporales()
 
     
 

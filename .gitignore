@@ -37,3 +37,6 @@ temp/
 
 # Resultados temporales
 *.tmp
+
+# idea
+.idea/
