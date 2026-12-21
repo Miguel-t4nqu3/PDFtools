@@ -10,7 +10,8 @@ class OCRword:
         self.salida = salida
         self.imagenes = []
         self.lineas_detectadas = []
-        self.bloques = []   
+        self.bloques = []
+        self.separaciones = []
         self.path = Path("temp")
         self.path.mkdir(exist_ok=True)
         self.ocr = PaddleOCR(
@@ -189,62 +190,62 @@ class OCRword:
 
                 self.bloques.append(bloque)
 
-                print(
-                    bloque["tipo"],
-                    bloque["texto"])
+                # print(
+                #     bloque["tipo"],
+                #     bloque["texto"])
 
-        print("\n===== POSICIONES X POR BLOQUE =====")
-
-        for bloque in self.bloques:
-
-            posiciones = [
-                celda["x"]
-                for celda in bloque["celdas"]
-            ]
-
-            print(
-                f"Página: {bloque['pagina']} | "
-                f"Tipo: {bloque['tipo']} | "
-                f"X: {posiciones}"
-    )
+    #     print("\n===== POSICIONES X POR BLOQUE =====")
+    #
+    #     for bloque in self.bloques:
+    #
+    #         posiciones = [
+    #             celda["x"]
+    #             for celda in bloque["celdas"]
+    #         ]
+    #
+    #         print(
+    #             f"Página: {bloque['pagina']} | "
+    #             f"Tipo: {bloque['tipo']} | "
+    #             f"X: {posiciones}"
+    # )
                 
-        print("\n===== COORDENADAS DE LOS BLOQUES =====")
-
-        for bloque in self.bloques:
-
-            print(f"\nTipo: {bloque['tipo']}")
-            print(f"Página: {bloque['pagina']}")
-
-            for celda in bloque["celdas"]:
-
-                print(
-                    f"Texto: {celda['texto']} | "
-                    f"X: {celda['x']} | "
-                    f"Y: {celda['y']} | "
-                    f"Ancho: {celda['ancho']} | "
-                    f"Alto: {celda['alto']}"
-                )
+        # print("\n===== COORDENADAS DE LOS BLOQUES =====")
+        #
+        # for bloque in self.bloques:
+        #
+        #     print(f"\nTipo: {bloque['tipo']}")
+        #     print(f"Página: {bloque['pagina']}")
+        #
+        #     for celda in bloque["celdas"]:
+        #
+        #         print(
+        #             f"Texto: {celda['texto']} | "
+        #             f"X: {celda['x']} | "
+        #             f"Y: {celda['y']} | "
+        #             f"Ancho: {celda['ancho']} | "
+        #             f"Alto: {celda['alto']}"
+        #         )
 
                 
 
-        print("\nBLOQUES DETECTADOS\n")
-
-        for bloque in self.bloques:
-                print(bloque)
-
-        print("\nPÁGINAS DETECTADAS EN LOS BLOQUES:")
-
-        for pagina in sorted(set(bloque["pagina"] for bloque in self.bloques)):
-            print(f"Página: {pagina}")
-
-        print("\n===== BLOQUES POR PÁGINA =====")
-
-        for bloque in self.bloques:
-            print(
-                f"Página: {bloque['pagina']} | "
-                f"Tipo: {bloque['tipo']} | "
-                f"Texto: {bloque['texto'][:70]}"
-            )
+        # print("\nBLOQUES DETECTADOS\n")
+        #
+        # for bloque in self.bloques:
+        #         print(bloque)
+        #
+        # print("\nPÁGINAS DETECTADAS EN LOS BLOQUES:")
+        #
+        # for pagina in sorted(set(bloque["pagina"] for bloque in self.bloques)):
+        #     print(f"Página: {pagina}")
+        #
+        # print("\n===== BLOQUES POR PÁGINA =====")
+        #
+        # for bloque in self.bloques:
+        #     print(
+        #         f"Página: {bloque['pagina']} | "
+        #         f"Tipo: {bloque['tipo']} | "
+        #         f"Texto: {bloque['texto'][:70]}"
+        #     )
 
     def detectar_columnas(self):
         
@@ -277,6 +278,82 @@ class OCRword:
 
 
         return columnas_por_pagina
+
+    def analizar_geometria_filas(self):
+
+
+
+        for i in range(len(self.bloques)- 1):
+            fila_actual = self.bloques[i]
+            fila_siguiente = self.bloques[i + 1]
+
+            if fila_actual["pagina"] == fila_siguiente["pagina"]:
+                distancia =  fila_siguiente["celdas"][0]["y"] - fila_actual["celdas"][0]["y"]
+                espacio_libre = distancia - fila_actual["alto"]
+
+                x_actual = [celda["x"]for celda in fila_actual["celdas"]]
+                x_siguiente = [celda["x"]for celda in fila_siguiente["celdas"]]
+
+                diferencias_x = []
+                coincidencias = 0
+
+                for x1, x2 in zip(x_actual, x_siguiente):
+                    diferencia= abs(x1 - x2)
+                    diferencias_x.append(diferencia)
+                    print(diferencia)
+
+                for i in range(len(self.bloques) - 3):
+                    fila_1 = self.bloques[i]
+                    fila_2 = self.bloques[i + 1]
+                    fila_3 = self.bloques[i + 2]
+                    fila_4 = self.bloques[i + 3]
+
+
+
+                cantidad_actual = len(fila_actual["celdas"])
+                cantidad_siguiente = len(fila_siguiente["celdas"])
+                misma_cantidad = cantidad_actual == cantidad_siguiente
+                diferencia_celdas = abs(cantidad_actual - cantidad_siguiente)
+
+
+                for diferencia in diferencias_x:
+                    if diferencia <= 10:
+                        coincidencias += 1
+
+                if diferencias_x:
+                    proporcion = coincidencias / len(diferencias_x)
+
+                if espacio_libre <= 20:
+                    nivel = "pequeño"
+
+                elif espacio_libre <= 100:
+                    nivel = "mediano"
+
+                else:
+                    nivel = "grande"
+
+                if espacio_libre >= 40:
+                    separacion = {
+                        "pagina": fila_actual["pagina"],
+                        "texto_anterior": fila_actual["texto"],
+                        "texto_siguiente": fila_siguiente["texto"],
+                        "espacio_libre": espacio_libre,
+                        "nivel_separacion": nivel,
+                        "proporcion": proporcion,
+                        "misma_cantidad": misma_cantidad,
+                        "coincidencias": coincidencias,
+                        "diferencia_celdas": diferencia_celdas
+                    }
+
+                    self.separaciones.append(separacion)
+
+                    print(separacion)
+
+            else:
+                print(f"Comienza una nueva página: {fila_siguiente['pagina']}")
+
+
+
 
     def visualizar_columnas(self, columnas_por_pagina):
 
@@ -405,9 +482,10 @@ class OCRword:
         self.pdf_a_imagenes()
         self.ejecutar_ocr()
         self.analizar_bloques()
-        columnas = self.detectar_columnas()
-        self.visualizar_columnas(columnas)
-        self.crear_word()
+        self.analizar_geometria_filas()
+        # columnas = self.detectar_columnas()
+        # self.visualizar_columnas(columnas)
+        # self.crear_word()
         # self.limpiar_temporales()
 
     

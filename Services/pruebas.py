@@ -1,10 +1,26 @@
+###################################################################################
+
+#####INDRA
+###################################################################################
+# from extraer_txt_ocr import OCRword
+#
+# resultado = OCRword(r"C:\Users\mcastiblancor\OneDrive - Indra\Documentos\CURSOS\PROYECTO_PDF\PDF-pruebas\pruebas.pdf",
+#                     r"C:\Users\mcastiblancor\OneDrive - Indra\Documentos\CURSOS\PROYECTO_PDF\PDF-pruebas\pruebas.docx")
+#
+# resultado.procesar()
+
+###################################################################################
+
+####### CASA
+###################################################################################
 
 from extraer_txt_ocr import OCRword
 
-resultado = OCRword(r"C:\Users\mcastiblancor\OneDrive - Indra\Documentos\CURSOS\PROYECTO_PDF\PDF-pruebas\pruebas.pdf", 
-                    r"C:\Users\mcastiblancor\OneDrive - Indra\Documentos\CURSOS\PROYECTO_PDF\PDF-pruebas\pruebas.docx")
+resultado = OCRword(r"C:\Users\CUERVO_NEGRO2\Documents\NUEVOS_PROYECTOS\PDFtools\Carpeta_pruebas\pruebas.pdf",
+                    r"C:\Users\CUERVO_NEGRO2\Documents\NUEVOS_PROYECTOS\PDFtools\Carpeta_pruebas\pruebas.docx")
 
 resultado.procesar()
+
 
 ###################################################################################
 ###################################################################################
