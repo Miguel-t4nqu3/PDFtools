@@ -281,8 +281,6 @@ class OCRword:
 
     def analizar_geometria_filas(self):
 
-
-
         for i in range(len(self.bloques)- 1):
             fila_actual = self.bloques[i]
             fila_siguiente = self.bloques[i + 1]
@@ -300,28 +298,19 @@ class OCRword:
                 for x1, x2 in zip(x_actual, x_siguiente):
                     diferencia= abs(x1 - x2)
                     diferencias_x.append(diferencia)
-                    print(diferencia)
-
-                for i in range(len(self.bloques) - 3):
-                    fila_1 = self.bloques[i]
-                    fila_2 = self.bloques[i + 1]
-                    fila_3 = self.bloques[i + 2]
-                    fila_4 = self.bloques[i + 3]
-
-
+                    print(F"X actual: {x1} | X siguiente: {x2} | Diferencia {diferencia}")
 
                 cantidad_actual = len(fila_actual["celdas"])
                 cantidad_siguiente = len(fila_siguiente["celdas"])
                 misma_cantidad = cantidad_actual == cantidad_siguiente
                 diferencia_celdas = abs(cantidad_actual - cantidad_siguiente)
 
-
                 for diferencia in diferencias_x:
                     if diferencia <= 10:
                         coincidencias += 1
 
                 if diferencias_x:
-                    proporcion = coincidencias / len(diferencias_x)
+                    proporcion = coincidencias / len(diferencias_x) if diferencias_x else 0
 
                 if espacio_libre <= 20:
                     nivel = "pequeño"
@@ -352,7 +341,29 @@ class OCRword:
             else:
                 print(f"Comienza una nueva página: {fila_siguiente['pagina']}")
 
+        for j in range(len(self.bloques) - 3):
+            fila_1 = self.bloques[j]
+            fila_2 = self.bloques[j + 1]
+            fila_3 = self.bloques[j + 2]
+            fila_4 = self.bloques[j + 3]
 
+            if fila_1["pagina"] == fila_2["pagina"] and fila_1["pagina"] == fila_3["pagina"] and fila_1["pagina"] == fila_4["pagina"]:
+
+                distancias = []
+                distancia_1 = fila_2["celdas"][0]["y"] - fila_1["celdas"][0]["y"]
+                distancia_2 = fila_3["celdas"][0]["y"] - fila_2["celdas"][0]["y"]
+                distancia_3 = fila_4["celdas"][0]["y"] - fila_3["celdas"][0]["y"]
+
+                distancias.append(distancia_1)
+                distancias.append(distancia_2)
+                distancias.append(distancia_3)
+
+                mayor = max(distancias)
+                menor = min(distancias)
+
+                variacion = mayor - menor
+
+                print(variacion)
 
 
     def visualizar_columnas(self, columnas_por_pagina):
