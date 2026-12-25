@@ -190,121 +190,170 @@ class OCRword:
 
                 self.bloques.append(bloque)
 
+    ##########################################################################
+    # COMPARA COORDENADAS X
+    ##########################################################################
+
     def comparar_filas(self, fila_actual, fila_siguiente):
-        pass
 
-    def analizar_separacion(self, fila_actual, fila_siguiente):
-        pass
+        x_actual = [celda["x"] for celda in fila_actual["celdas"]]
+        x_siguiente = [celda["x"] for celda in fila_siguiente["celdas"]]
 
-    def analizar_regularidad_vertical(self, filas):
-        pass
+        coincidencias = 0  # para contar las coincidencias
+        x_utilizadas = []  ### para guardar las que ya fueron utilizadas
+        diferencias = []
+        proporcion = 0  ### siempre existe
+
+        for x1 in x_actual:  # tomamos una posicion de x_actual
+            diferencias.clear()  # limpiame la lista
+            for x2 in x_siguiente:  # tomamos una posicion de x_siguiente
+                if x2 not in x_utilizadas:  # condicional para saber cuales ya estan utilizadas
+                    diferencia = abs(x1 - x2)  # sacamos la diferencia absoluta
+                    diferencias.append(diferencia)  # guardamos las diferencia
+            if diferencias:
+                minimo = min(
+                    diferencias
+                )  ### identacion importante ya que la condicional nos permite no tener error
+                for x2 in x_siguiente:
+                    if x2 not in x_utilizadas:
+                        diferencia = abs(x1 - x2)
+                        if diferencia == minimo:
+                            if minimo <= 10:
+                                x_utilizadas.append(x2)
+                                coincidencias += 1
+                                print(f"diferencia minima: {minimo} | cordenada: {x2}")
+
+                                cantidad_actual = len(x_actual)
+
+                                if cantidad_actual > 0:
+                                    proporcion = coincidencias / cantidad_actual
+                                else:
+                                    proporcion = 0
+                                break
+
+        return coincidencias, proporcion
+
+    ##########################################################################
+    #AGRUPA FILAS CON PATRONES SIMILARES
+    ##########################################################################
 
     def detectar_tablas(self, bloques):
-        pass
 
-    def analizar_geometria_filas(self):
-        pass
+        if not bloques:
+            return []
 
-
-    def analizar_geometria_filas(self):
-
-
-        filas_tabla = [self.bloques[0]]
+        filas_tabla = [bloques[0]]
         tablas_detectadas = []
+
+        for i in range(len(bloques) - 1):
+
+            fila_actual = bloques[i]
+            fila_siguiente = bloques[i + 1]
+
+            coincidencias, proporcion = self.comparar_filas(
+                fila_actual, fila_siguiente
+            )
+
+            cantidad_actual = len(fila_actual["celdas"])
+            cantidad_siguiente = len(fila_siguiente["celdas"])
+            misma_cantidad = cantidad_actual == cantidad_siguiente
+
+            if (fila_actual["pagina"] == fila_siguiente["pagina"]) and misma_cantidad and proporcion == 1:
+                # si cumple la condicion
+                filas_tabla.append(fila_siguiente)  ## ingresamos la fila actual a la lista
+                # si no la cumple se rompe
+
+            else:
+                if len(filas_tabla) >= 3:
+                    tablas_detectadas.append(filas_tabla.copy())
+                filas_tabla.clear()  # limpiame la lista
+                filas_tabla.append(fila_siguiente)  # identacion hacia la izquierda para hacer clear y continuar de nuevo
+
+        if len(filas_tabla) >= 3:
+            print("posible tabla detectada")
+            tablas_detectadas.append(filas_tabla.copy())  # guardame una copia
+
+        return tablas_detectadas
+
+    ##########################################################################
+    #CALCULA EL ESPACIO VERTICAL ENTRE FILAS
+    ##########################################################################
+
+    def analizar_separacion(self, fila_actual, fila_siguiente):
+
+        distancia = fila_siguiente["celdas"][0]["y"] - fila_actual["celdas"][0]["y"]
+        espacio_libre = distancia - fila_actual["alto"]
+
+        if espacio_libre <= 20:
+            nivel = "pequeño"
+        elif espacio_libre <= 100:
+            nivel = "mediano"
+        else:
+            nivel = "grande"
+
+        return espacio_libre, nivel
+
+    ##########################################################################
+    # MIDE LA REGULARIDAD VERTICAL DE GRUPOS DE 4 FILAS
+    ##########################################################################
+
+    def analizar_regularidad_vertical(self, bloques):
+
+        variaciones = []
+        for j in range(len(bloques) - 3):
+            fila_1 = bloques[j]
+            fila_2 = bloques[j + 1]
+            fila_3 = bloques[j + 2]
+            fila_4 = bloques[j + 3]
+
+            if fila_1["pagina"] == fila_2["pagina"] and fila_1[
+            "pagina"] == fila_3["pagina"] and fila_1["pagina"] == fila_4["pagina"]:
+
+                distancias = []
+                distancia_1 = fila_2["celdas"][0]["y"] - fila_1["celdas"][
+                    0
+                ]["y"]
+                distancia_2 = fila_3["celdas"][0]["y"] - fila_2["celdas"][
+                    0
+                ]["y"]
+                distancia_3 = fila_4["celdas"][0]["y"] - fila_3["celdas"][
+                    0
+                ]["y"]
+
+                distancias.append(distancia_1)
+                distancias.append(distancia_2)
+                distancias.append(distancia_3)
+
+                mayor = max(distancias)
+                menor = min(distancias)
+
+                variacion = mayor - menor
+
+                variaciones.append(variacion)
+
+        return variaciones
+
+
+    def analizar_geometria_filas(self):
+
+        self.separaciones = []
 
         for i in range(len(self.bloques)- 1):
             fila_actual = self.bloques[i]
             fila_siguiente = self.bloques[i + 1]
 
             if fila_actual["pagina"] == fila_siguiente["pagina"]:
-                distancia =  fila_siguiente["celdas"][0]["y"] - fila_actual["celdas"][0]["y"]
-                espacio_libre = distancia - fila_actual["alto"]
 
-                x_actual = [celda["x"]for celda in fila_actual["celdas"]]
-                x_siguiente = [celda["x"]for celda in fila_siguiente["celdas"]]
-
-                proporcion = 0  ### siempre existe
-                diferencias_x = []
-                coincidencias = 0  # para contar las coincidencias
-                x_utilizadas = []  ### para guardar las que ya fueron utilizadas
-                diferencias = []
-
-                for x1 in x_actual: # tomamos una posicion de x_actual
-                    diferencias.clear() # limpiame la lista
-                    for x2 in x_siguiente: # tomamos una posicion de x_siguiente
-                        if x2 not in x_utilizadas: # condicional para saber cuales ya estan utilizadas
-                            diferencia = abs(x1 - x2) # sacamos la diferencia absoluta
-                            diferencias.append(diferencia) # guardamos las diferencia
-                    if diferencias:
-                        minimo = min(diferencias) ### identacion importante ya que la condicional nos permite no tener error
-                        for x2 in x_siguiente:
-                            if x2 not in x_utilizadas:
-                                diferencia = abs(x1 - x2)
-                                if diferencia == minimo:
-                                    if minimo <= 10:
-                                        x_utilizadas.append(x2)
-                                        coincidencias += 1
-                                        print(f"diferencia minima: {minimo} | cordenada: {x2}")
-                                        break
-
+                # comparamos filas
+                coincidencias, proporcion = self.comparar_filas(fila_actual, fila_siguiente)
+                #analizamos separacion
+                espacio_libre, nivel = self.analizar_separacion(fila_actual, fila_siguiente)
+                # calculamos  misma cantidad | diferencia de celdas
                 cantidad_actual = len(fila_actual["celdas"])
                 cantidad_siguiente = len(fila_siguiente["celdas"])
+
                 misma_cantidad = cantidad_actual == cantidad_siguiente
                 diferencia_celdas = abs(cantidad_actual - cantidad_siguiente)
-
-                proporcion = coincidencias / len(x_actual)
-
-                    #condicion
-                if (fila_actual["pagina"] == fila_siguiente["pagina"]) and misma_cantidad and proporcion == 1:
-
-                    #si cumple la condicion
-                    filas_tabla.append(fila_actual) ## ingresamos la fila actual a la lista
-                    # si no la cumple se rompe
-                else:
-                    if len(filas_tabla) >= 3:
-                        print("posible tabla detectada")
-                        tablas_detectadas.append(filas_tabla.copy()) # guardame una copia
-
-                    filas_tabla.clear() # limpiame la lista
-
-                    filas_tabla.append(fila_siguiente) # y comencemos de nuevo con la fila que sigue
-
-                    for j in range(len(self.bloques) - 3):
-                        fila_1 = self.bloques[j]
-                        fila_2 = self.bloques[j + 1]
-                        fila_3 = self.bloques[j + 2]
-                        fila_4 = self.bloques[j + 3]
-
-                        if fila_1["pagina"] == fila_2["pagina"] and fila_1[
-                            "pagina"
-                        ] == fila_3["pagina"] and fila_1["pagina"] == fila_4["pagina"]:
-
-                            distancias = []
-                            distancia_1 = fila_2["celdas"][0]["y"] - fila_1["celdas"][
-                                0
-                            ]["y"]
-                            distancia_2 = fila_3["celdas"][0]["y"] - fila_2["celdas"][
-                                0
-                            ]["y"]
-                            distancia_3 = fila_4["celdas"][0]["y"] - fila_3["celdas"][
-                                0
-                            ]["y"]
-
-                            distancias.append(distancia_1)
-                            distancias.append(distancia_2)
-                            distancias.append(distancia_3)
-
-                            mayor = max(distancias)
-                            menor = min(distancias)
-
-                            variacion = mayor - menor
-
-                            print(variacion)
-
-            else:
-                print(f"Comienza una nueva página: {fila_siguiente['pagina']}")
-
-
 
                 separacion = {
                     "pagina": fila_actual["pagina"],
@@ -314,45 +363,50 @@ class OCRword:
                     "proporcion": proporcion,
                     "misma_cantidad": misma_cantidad,
                     "coincidencias": coincidencias,
-                    "diferencia_celdas": diferencia_celdas
+                    "diferencia_celdas": diferencia_celdas,
+                    "nivel_separacion": nivel
                 }
 
                 self.separaciones.append(separacion)
-
                 print(separacion)
 
+        variaciones = self.analizar_regularidad_vertical(self.bloques)
 
-    def visualizar_columnas(self, columnas_por_pagina):
+        for indice, variacion in enumerate(variaciones):
+            print(f"Grupo {indice}: {variacion}")
 
-        with pymupdf.open(self.pdf) as pdf:
 
-            for numero_pagina, pagina in enumerate(pdf, start=1):
-                columnas = columnas_por_pagina[numero_pagina]
-                ruta_imagen = self.imagenes[numero_pagina - 1]
-                imagen = pymupdf.Pixmap(ruta_imagen)
-
-                ancho_pdf = pagina.rect.width
-                ancho_imagen = imagen.width
-
-                escala = ancho_imagen / ancho_pdf 
-                # escala: calcula la relación entre las dimensiones de la imagen y el PDF.
-                
-
-                for x in columnas:
-                    x_pdf = x / escala
-
-                    punto_inicial = pymupdf.Point(x_pdf, 0)
-                    punto_final = pymupdf.Point(x_pdf, pagina.rect.height)
-
-                    pagina.draw_line(punto_inicial,
-                            punto_final,
-                            color=(1, 0, 0),
-                            width=0.7
-                        )
-
-            nombre_pdf = self.path / "pdf_anotado.pdf"
-            pdf.save(str(nombre_pdf))
-                    
+    # def visualizar_columnas(self, columnas_por_pagina):
+    #
+    #     with pymupdf.open(self.pdf) as pdf:
+    #
+    #         for numero_pagina, pagina in enumerate(pdf, start=1):
+    #             columnas = columnas_por_pagina[numero_pagina]
+    #             ruta_imagen = self.imagenes[numero_pagina - 1]
+    #             imagen = pymupdf.Pixmap(ruta_imagen)
+    #
+    #             ancho_pdf = pagina.rect.width
+    #             ancho_imagen = imagen.width
+    #
+    #             escala = ancho_imagen / ancho_pdf
+    #             # escala: calcula la relación entre las dimensiones de la imagen y el PDF.
+    #
+    #
+    #             for x in columnas:
+    #                 x_pdf = x / escala
+    #
+    #                 punto_inicial = pymupdf.Point(x_pdf, 0)
+    #                 punto_final = pymupdf.Point(x_pdf, pagina.rect.height)
+    #
+    #                 pagina.draw_line(punto_inicial,
+    #                         punto_final,
+    #                         color=(1, 0, 0),
+    #                         width=0.7
+    #                     )
+    #
+    #         nombre_pdf = self.path / "pdf_anotado.pdf"
+    #         pdf.save(str(nombre_pdf))
+    #
 
     def crear_word(self):
 
@@ -438,11 +492,11 @@ class OCRword:
 
         return True
 
-    def limpiar_temporales(self):
-
-        for imagen in self.imagenes:
-            if imagen.exists():
-                imagen.unlink()
+    # def limpiar_temporales(self):
+    #
+    #     for imagen in self.imagenes:
+    #         if imagen.exists():
+    #             imagen.unlink()
 
 
     def procesar(self):
