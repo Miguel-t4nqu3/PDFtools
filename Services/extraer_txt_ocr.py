@@ -190,96 +190,27 @@ class OCRword:
 
                 self.bloques.append(bloque)
 
-                # print(
-                #     bloque["tipo"],
-                #     bloque["texto"])
+    def comparar_filas(self, fila_actual, fila_siguiente):
+        pass
 
-    #     print("\n===== POSICIONES X POR BLOQUE =====")
-    #
-    #     for bloque in self.bloques:
-    #
-    #         posiciones = [
-    #             celda["x"]
-    #             for celda in bloque["celdas"]
-    #         ]
-    #
-    #         print(
-    #             f"Página: {bloque['pagina']} | "
-    #             f"Tipo: {bloque['tipo']} | "
-    #             f"X: {posiciones}"
-    # )
-                
-        # print("\n===== COORDENADAS DE LOS BLOQUES =====")
-        #
-        # for bloque in self.bloques:
-        #
-        #     print(f"\nTipo: {bloque['tipo']}")
-        #     print(f"Página: {bloque['pagina']}")
-        #
-        #     for celda in bloque["celdas"]:
-        #
-        #         print(
-        #             f"Texto: {celda['texto']} | "
-        #             f"X: {celda['x']} | "
-        #             f"Y: {celda['y']} | "
-        #             f"Ancho: {celda['ancho']} | "
-        #             f"Alto: {celda['alto']}"
-        #         )
+    def analizar_separacion(self, fila_actual, fila_siguiente):
+        pass
 
-                
+    def analizar_regularidad_vertical(self, filas):
+        pass
 
-        # print("\nBLOQUES DETECTADOS\n")
-        #
-        # for bloque in self.bloques:
-        #         print(bloque)
-        #
-        # print("\nPÁGINAS DETECTADAS EN LOS BLOQUES:")
-        #
-        # for pagina in sorted(set(bloque["pagina"] for bloque in self.bloques)):
-        #     print(f"Página: {pagina}")
-        #
-        # print("\n===== BLOQUES POR PÁGINA =====")
-        #
-        # for bloque in self.bloques:
-        #     print(
-        #         f"Página: {bloque['pagina']} | "
-        #         f"Tipo: {bloque['tipo']} | "
-        #         f"Texto: {bloque['texto'][:70]}"
-        #     )
-
-    def detectar_columnas(self):
-        
-        tolerancia = 15 
-
-        columnas_por_pagina = {}
-
-        for bloque in self.bloques:
-            pagina = bloque["pagina"]
-
-            if pagina not in columnas_por_pagina:
-                columnas_por_pagina[pagina] = []
-
-            for celda in bloque["celdas"]:
-                x = celda["x"]
-
-                encontrada = False
-
-                for columna in columnas_por_pagina[pagina]:
-                
-                    if abs(x - columna) <= tolerancia:
-                        encontrada = True
-                        break
-
-                if not encontrada:
-                    columnas_por_pagina[pagina].append(x)
-
-        print("\n===== COLUMNAS DETECTADAS POR PÁGINA =====")
-        print(columnas_por_pagina)
-
-
-        return columnas_por_pagina
+    def detectar_tablas(self, bloques):
+        pass
 
     def analizar_geometria_filas(self):
+        pass
+
+
+    def analizar_geometria_filas(self):
+
+
+        filas_tabla = [self.bloques[0]]
+        tablas_detectadas = []
 
         for i in range(len(self.bloques)- 1):
             fila_actual = self.bloques[i]
@@ -292,78 +223,103 @@ class OCRword:
                 x_actual = [celda["x"]for celda in fila_actual["celdas"]]
                 x_siguiente = [celda["x"]for celda in fila_siguiente["celdas"]]
 
+                proporcion = 0  ### siempre existe
                 diferencias_x = []
-                coincidencias = 0
+                coincidencias = 0  # para contar las coincidencias
+                x_utilizadas = []  ### para guardar las que ya fueron utilizadas
+                diferencias = []
 
-                for x1, x2 in zip(x_actual, x_siguiente):
-                    diferencia= abs(x1 - x2)
-                    diferencias_x.append(diferencia)
-                    print(F"X actual: {x1} | X siguiente: {x2} | Diferencia {diferencia}")
+                for x1 in x_actual: # tomamos una posicion de x_actual
+                    diferencias.clear() # limpiame la lista
+                    for x2 in x_siguiente: # tomamos una posicion de x_siguiente
+                        if x2 not in x_utilizadas: # condicional para saber cuales ya estan utilizadas
+                            diferencia = abs(x1 - x2) # sacamos la diferencia absoluta
+                            diferencias.append(diferencia) # guardamos las diferencia
+                    if diferencias:
+                        minimo = min(diferencias) ### identacion importante ya que la condicional nos permite no tener error
+                        for x2 in x_siguiente:
+                            if x2 not in x_utilizadas:
+                                diferencia = abs(x1 - x2)
+                                if diferencia == minimo:
+                                    if minimo <= 10:
+                                        x_utilizadas.append(x2)
+                                        coincidencias += 1
+                                        print(f"diferencia minima: {minimo} | cordenada: {x2}")
+                                        break
 
                 cantidad_actual = len(fila_actual["celdas"])
                 cantidad_siguiente = len(fila_siguiente["celdas"])
                 misma_cantidad = cantidad_actual == cantidad_siguiente
                 diferencia_celdas = abs(cantidad_actual - cantidad_siguiente)
 
-                for diferencia in diferencias_x:
-                    if diferencia <= 10:
-                        coincidencias += 1
+                proporcion = coincidencias / len(x_actual)
 
-                if diferencias_x:
-                    proporcion = coincidencias / len(diferencias_x) if diferencias_x else 0
+                    #condicion
+                if (fila_actual["pagina"] == fila_siguiente["pagina"]) and misma_cantidad and proporcion == 1:
 
-                if espacio_libre <= 20:
-                    nivel = "pequeño"
-
-                elif espacio_libre <= 100:
-                    nivel = "mediano"
-
+                    #si cumple la condicion
+                    filas_tabla.append(fila_actual) ## ingresamos la fila actual a la lista
+                    # si no la cumple se rompe
                 else:
-                    nivel = "grande"
+                    if len(filas_tabla) >= 3:
+                        print("posible tabla detectada")
+                        tablas_detectadas.append(filas_tabla.copy()) # guardame una copia
 
-                if espacio_libre >= 40:
-                    separacion = {
-                        "pagina": fila_actual["pagina"],
-                        "texto_anterior": fila_actual["texto"],
-                        "texto_siguiente": fila_siguiente["texto"],
-                        "espacio_libre": espacio_libre,
-                        "nivel_separacion": nivel,
-                        "proporcion": proporcion,
-                        "misma_cantidad": misma_cantidad,
-                        "coincidencias": coincidencias,
-                        "diferencia_celdas": diferencia_celdas
-                    }
+                    filas_tabla.clear() # limpiame la lista
 
-                    self.separaciones.append(separacion)
+                    filas_tabla.append(fila_siguiente) # y comencemos de nuevo con la fila que sigue
 
-                    print(separacion)
+                    for j in range(len(self.bloques) - 3):
+                        fila_1 = self.bloques[j]
+                        fila_2 = self.bloques[j + 1]
+                        fila_3 = self.bloques[j + 2]
+                        fila_4 = self.bloques[j + 3]
+
+                        if fila_1["pagina"] == fila_2["pagina"] and fila_1[
+                            "pagina"
+                        ] == fila_3["pagina"] and fila_1["pagina"] == fila_4["pagina"]:
+
+                            distancias = []
+                            distancia_1 = fila_2["celdas"][0]["y"] - fila_1["celdas"][
+                                0
+                            ]["y"]
+                            distancia_2 = fila_3["celdas"][0]["y"] - fila_2["celdas"][
+                                0
+                            ]["y"]
+                            distancia_3 = fila_4["celdas"][0]["y"] - fila_3["celdas"][
+                                0
+                            ]["y"]
+
+                            distancias.append(distancia_1)
+                            distancias.append(distancia_2)
+                            distancias.append(distancia_3)
+
+                            mayor = max(distancias)
+                            menor = min(distancias)
+
+                            variacion = mayor - menor
+
+                            print(variacion)
 
             else:
                 print(f"Comienza una nueva página: {fila_siguiente['pagina']}")
 
-        for j in range(len(self.bloques) - 3):
-            fila_1 = self.bloques[j]
-            fila_2 = self.bloques[j + 1]
-            fila_3 = self.bloques[j + 2]
-            fila_4 = self.bloques[j + 3]
 
-            if fila_1["pagina"] == fila_2["pagina"] and fila_1["pagina"] == fila_3["pagina"] and fila_1["pagina"] == fila_4["pagina"]:
 
-                distancias = []
-                distancia_1 = fila_2["celdas"][0]["y"] - fila_1["celdas"][0]["y"]
-                distancia_2 = fila_3["celdas"][0]["y"] - fila_2["celdas"][0]["y"]
-                distancia_3 = fila_4["celdas"][0]["y"] - fila_3["celdas"][0]["y"]
+                separacion = {
+                    "pagina": fila_actual["pagina"],
+                    "texto_anterior": fila_actual["texto"],
+                    "texto_siguiente": fila_siguiente["texto"],
+                    "espacio_libre": espacio_libre,
+                    "proporcion": proporcion,
+                    "misma_cantidad": misma_cantidad,
+                    "coincidencias": coincidencias,
+                    "diferencia_celdas": diferencia_celdas
+                }
 
-                distancias.append(distancia_1)
-                distancias.append(distancia_2)
-                distancias.append(distancia_3)
+                self.separaciones.append(separacion)
 
-                mayor = max(distancias)
-                menor = min(distancias)
-
-                variacion = mayor - menor
-
-                print(variacion)
+                print(separacion)
 
 
     def visualizar_columnas(self, columnas_por_pagina):
