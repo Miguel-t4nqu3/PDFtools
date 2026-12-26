@@ -329,11 +329,13 @@ class OCRword:
 
                 variacion = mayor - menor
 
-                variaciones.append(variacion)
+                variaciones.append({"indice": j, "variacion": variacion})
 
         return variaciones
 
-
+    ##########################################################################
+    # ORGANIZA LAS EJECUCIONES DE ANTERIORES FUNCIONES Y APORTA INFO
+    ##########################################################################
     def analizar_geometria_filas(self):
 
         self.separaciones = []
@@ -372,8 +374,56 @@ class OCRword:
 
         variaciones = self.analizar_regularidad_vertical(self.bloques)
 
-        for indice, variacion in enumerate(variaciones):
-            print(f"Grupo {indice}: {variacion}")
+        for indice, grupo in enumerate(variaciones):
+
+            inicio = grupo["indice"]
+
+            filas = self.bloques[inicio:inicio + 4]
+
+            print(f"\nGrupo {indice}")
+
+            for fila in filas:
+                print(fila["texto"])
+
+    ##########################################################################
+    # CUENTA LAS SEPARACIONES ENTRE CELDAS APORTA MAS INFO
+    ##########################################################################
+
+    def analizar_estabilidad_celdas(self):
+        diferencias = {}
+        iguales = 0
+        diferentes = 0
+
+        for separacion in self.separaciones:
+            valor = separacion["diferencia_celdas"]
+            if separacion["misma_cantidad"]:
+                iguales += 1
+            if separacion["diferencia_celdas"] > 0:
+                diferentes += 1
+            if valor in diferencias:
+                diferencias[valor] += 1
+            else:
+                diferencias[valor] = 1
+            if valor > 0:
+                print(f"Página: {separacion['pagina']} | "
+                    f"Diferencia: {valor} | "
+                    f"Anterior: {separacion['texto_anterior']} | "
+                    f"Siguiente: {separacion['texto_siguiente']}")
+
+        print("Iguales:", iguales)
+        print("Diferentes:", diferentes)
+        print("distribucion de diferencias ", diferencias)
+
+    def calcular_ancho(self):
+        for bloque in self.bloques:
+            if bloque["pagina"] == 2 and bloque["texto"].startswith("01"):
+                for celda in bloque["celdas"]:
+                    print(
+                        f"Texto: {celda['texto']} | "
+                        f"X: {celda['x']} | "
+                        f"Ancho: {celda['ancho']}"
+                    )
+
 
 
     # def visualizar_columnas(self, columnas_por_pagina):
@@ -504,6 +554,8 @@ class OCRword:
         self.ejecutar_ocr()
         self.analizar_bloques()
         self.analizar_geometria_filas()
+        self.analizar_estabilidad_celdas()
+        self.calcular_ancho()
         # columnas = self.detectar_columnas()
         # self.visualizar_columnas(columnas)
         # self.crear_word()
